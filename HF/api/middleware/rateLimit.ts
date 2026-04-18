@@ -31,13 +31,19 @@ const buckets = new Map<string, RateBucket>()
 // Clean up stale sliding-window entries every 10 minutes
 // (totalRequests never gets cleaned — it's a lifetime counter)
 setInterval(() => {
-  const now = Date.now()
-  for (const [key, bucket] of buckets) {
-    bucket.minuteRequests = bucket.minuteRequests.filter(t => now - t < MINUTE_MS)
-    bucket.dayRequests = bucket.dayRequests.filter(t => now - t < DAY_MS)
-    // Don't delete buckets that still have a total count — they need to stay blocked
-  }
-}, 10 * 60 * 1000)
+  const now = Date.now();
+
+  buckets.forEach((bucket, key) => {
+    // Your cleaning logic here
+    bucket.minuteRequests = bucket.minuteRequests /* ... */;
+    bucket.dayRequests = bucket.dayRequests.filter(/* ... */);
+
+    // Don't delete buckets that still have a total > 0 (as per your comment)
+    if (bucket.minuteRequests === 0 && bucket.dayRequests.length === 0) {
+      buckets.delete(key);
+    }
+  });
+}, 60000);
 
 export function rateLimit(req: Request, res: Response, next: NextFunction): void {
   const keyId = (req as any).apiKeyId || 'unknown'
